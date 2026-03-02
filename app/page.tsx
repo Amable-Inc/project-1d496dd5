@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
-import { Trash2, Plus, TrendingUp, Calendar } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Trash2, Plus, TrendingUp, Calendar, Edit2, Check, X } from 'lucide-react';
 
 interface FoodEntry {
   id: string;
@@ -14,7 +14,19 @@ export default function CalorieTracker() {
   const [foodEntries, setFoodEntries] = useState<FoodEntry[]>([]);
   const [foodName, setFoodName] = useState('');
   const [calories, setCalories] = useState('');
-  const dailyGoal = 2000;
+  const [dailyGoal, setDailyGoal] = useState(2000);
+  const [isEditingGoal, setIsEditingGoal] = useState(false);
+  const [tempGoal, setTempGoal] = useState('2000');
+
+  // Load daily goal from localStorage on mount
+  useEffect(() => {
+    const savedGoal = localStorage.getItem('dailyCalorieGoal');
+    if (savedGoal) {
+      const goal = Number(savedGoal);
+      setDailyGoal(goal);
+      setTempGoal(goal.toString());
+    }
+  }, []);
 
   const totalCalories = foodEntries.reduce((sum, entry) => sum + entry.calories, 0);
   const percentageOfGoal = Math.min((totalCalories / dailyGoal) * 100, 100);
@@ -37,6 +49,25 @@ export default function CalorieTracker() {
 
   const removeFood = (id: string) => {
     setFoodEntries(foodEntries.filter(entry => entry.id !== id));
+  };
+
+  const startEditingGoal = () => {
+    setIsEditingGoal(true);
+    setTempGoal(dailyGoal.toString());
+  };
+
+  const saveGoal = () => {
+    const newGoal = Number(tempGoal);
+    if (newGoal > 0 && newGoal <= 10000) {
+      setDailyGoal(newGoal);
+      localStorage.setItem('dailyCalorieGoal', newGoal.toString());
+      setIsEditingGoal(false);
+    }
+  };
+
+  const cancelEditGoal = () => {
+    setIsEditingGoal(false);
+    setTempGoal(dailyGoal.toString());
   };
 
   const today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
@@ -64,7 +95,45 @@ export default function CalorieTracker() {
             <div>
               <p className="text-sm font-medium text-gray-600 mb-1">Today's Calories</p>
               <p className="text-4xl font-bold text-gray-900">{totalCalories}</p>
-              <p className="text-sm text-gray-500 mt-1">of {dailyGoal} goal</p>
+              <div className="flex items-center gap-2 mt-1">
+                <p className="text-sm text-gray-500">of</p>
+                {isEditingGoal ? (
+                  <div className="flex items-center gap-1">
+                    <input
+                      type="number"
+                      value={tempGoal}
+                      onChange={(e) => setTempGoal(e.target.value)}
+                      className="w-20 px-2 py-1 text-sm border border-emerald-500 rounded focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                      autoFocus
+                    />
+                    <button
+                      onClick={saveGoal}
+                      className="p-1 text-emerald-600 hover:bg-emerald-50 rounded transition-colors"
+                      title="Save"
+                    >
+                      <Check className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={cancelEditGoal}
+                      className="p-1 text-gray-400 hover:bg-gray-100 rounded transition-colors"
+                      title="Cancel"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-1">
+                    <span className="text-sm text-gray-500">{dailyGoal} goal</span>
+                    <button
+                      onClick={startEditingGoal}
+                      className="p-1 text-gray-400 hover:text-emerald-600 hover:bg-emerald-50 rounded transition-colors"
+                      title="Edit goal"
+                    >
+                      <Edit2 className="w-3 h-3" />
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
             <div className="text-right">
               <p className="text-sm font-medium text-gray-600 mb-1">Remaining</p>
