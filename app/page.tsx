@@ -1,65 +1,180 @@
-import Image from "next/image";
+'use client';
 
-export default function Home() {
+import { useState } from 'react';
+import { Trash2, Plus, TrendingUp, Calendar } from 'lucide-react';
+
+interface FoodEntry {
+  id: string;
+  name: string;
+  calories: number;
+  time: string;
+}
+
+export default function CalorieTracker() {
+  const [foodEntries, setFoodEntries] = useState<FoodEntry[]>([]);
+  const [foodName, setFoodName] = useState('');
+  const [calories, setCalories] = useState('');
+  const dailyGoal = 2000;
+
+  const totalCalories = foodEntries.reduce((sum, entry) => sum + entry.calories, 0);
+  const percentageOfGoal = Math.min((totalCalories / dailyGoal) * 100, 100);
+  const remainingCalories = dailyGoal - totalCalories;
+
+  const addFood = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (foodName.trim() && calories && Number(calories) > 0) {
+      const newEntry: FoodEntry = {
+        id: Date.now().toString(),
+        name: foodName.trim(),
+        calories: Number(calories),
+        time: new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+      };
+      setFoodEntries([newEntry, ...foodEntries]);
+      setFoodName('');
+      setCalories('');
+    }
+  };
+
+  const removeFood = (id: string) => {
+    setFoodEntries(foodEntries.filter(entry => entry.id !== id));
+  };
+
+  const today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-white to-teal-50">
+      <div className="max-w-4xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
+        {/* Header */}
+        <div className="mb-8">
+          <div className="flex items-center gap-3 mb-2">
+            <div className="p-2 bg-emerald-600 rounded-xl">
+              <TrendingUp className="w-6 h-6 text-white" />
+            </div>
+            <h1 className="text-3xl font-bold text-gray-900">Calorie Tracker</h1>
+          </div>
+          <div className="flex items-center gap-2 text-gray-600">
+            <Calendar className="w-4 h-4" />
+            <p className="text-sm">{today}</p>
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
+
+        {/* Daily Summary Card */}
+        <div className="bg-white rounded-2xl shadow-lg border border-gray-100 p-6 mb-6">
+          <div className="flex justify-between items-start mb-4">
+            <div>
+              <p className="text-sm font-medium text-gray-600 mb-1">Today's Calories</p>
+              <p className="text-4xl font-bold text-gray-900">{totalCalories}</p>
+              <p className="text-sm text-gray-500 mt-1">of {dailyGoal} goal</p>
+            </div>
+            <div className="text-right">
+              <p className="text-sm font-medium text-gray-600 mb-1">Remaining</p>
+              <p className={`text-2xl font-bold ${remainingCalories >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
+                {remainingCalories >= 0 ? remainingCalories : 0}
+              </p>
+              <p className="text-xs text-gray-500 mt-1">calories</p>
+            </div>
+          </div>
+          
+          {/* Progress Bar */}
+          <div className="space-y-2">
+            <div className="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
+              <div
+                className={`h-full rounded-full transition-all duration-500 ${
+                  percentageOfGoal < 80 ? 'bg-emerald-600' : percentageOfGoal < 100 ? 'bg-yellow-500' : 'bg-red-500'
+                }`}
+                style={{ width: `${percentageOfGoal}%` }}
+              />
+            </div>
+            <p className="text-xs text-gray-500 text-right">{percentageOfGoal.toFixed(0)}% of daily goal</p>
+          </div>
+        </div>
+
+        {/* Add Food Form */}
+        <div className="bg-white rounded-2xl shadow-lg border border-gray-100 p-6 mb-6">
+          <h2 className="text-lg font-semibold text-gray-900 mb-4">Add Food</h2>
+          <form onSubmit={addFood} className="flex flex-col sm:flex-row gap-3">
+            <input
+              type="text"
+              placeholder="Food name (e.g., Chicken Salad)"
+              value={foodName}
+              onChange={(e) => setFoodName(e.target.value)}
+              className="flex-1 px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+            <input
+              type="number"
+              placeholder="Calories"
+              value={calories}
+              onChange={(e) => setCalories(e.target.value)}
+              className="w-full sm:w-32 px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+            />
+            <button
+              type="submit"
+              className="px-6 py-3 bg-emerald-600 text-white rounded-xl font-medium hover:bg-emerald-700 transition-colors flex items-center justify-center gap-2 shadow-md hover:shadow-lg"
+            >
+              <Plus className="w-5 h-5" />
+              <span>Add</span>
+            </button>
+          </form>
         </div>
-      </main>
+
+        {/* Food Entries List */}
+        <div className="bg-white rounded-2xl shadow-lg border border-gray-100 p-6">
+          <h2 className="text-lg font-semibold text-gray-900 mb-4">Today's Meals</h2>
+          
+          {foodEntries.length === 0 ? (
+            <div className="text-center py-12">
+              <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <TrendingUp className="w-8 h-8 text-gray-400" />
+              </div>
+              <p className="text-gray-500 text-sm">No food entries yet. Start tracking your meals!</p>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {foodEntries.map((entry) => (
+                <div
+                  key={entry.id}
+                  className="flex items-center justify-between p-4 bg-gray-50 rounded-xl hover:bg-gray-100 transition-colors group"
+                >
+                  <div className="flex-1">
+                    <p className="font-medium text-gray-900">{entry.name}</p>
+                    <p className="text-sm text-gray-500">{entry.time}</p>
+                  </div>
+                  <div className="flex items-center gap-4">
+                    <span className="text-lg font-semibold text-emerald-600">{entry.calories} cal</span>
+                    <button
+                      onClick={() => removeFood(entry.id)}
+                      className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all opacity-0 group-hover:opacity-100"
+                      aria-label="Remove food"
+                    >
+                      <Trash2 className="w-5 h-5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Footer Stats */}
+        {foodEntries.length > 0 && (
+          <div className="mt-6 grid grid-cols-3 gap-4">
+            <div className="bg-white rounded-xl shadow border border-gray-100 p-4 text-center">
+              <p className="text-sm text-gray-600 mb-1">Meals</p>
+              <p className="text-2xl font-bold text-gray-900">{foodEntries.length}</p>
+            </div>
+            <div className="bg-white rounded-xl shadow border border-gray-100 p-4 text-center">
+              <p className="text-sm text-gray-600 mb-1">Average</p>
+              <p className="text-2xl font-bold text-gray-900">{Math.round(totalCalories / foodEntries.length)}</p>
+            </div>
+            <div className="bg-white rounded-xl shadow border border-gray-100 p-4 text-center">
+              <p className="text-sm text-gray-600 mb-1">Status</p>
+              <p className="text-2xl">
+                {remainingCalories > 500 ? '🟢' : remainingCalories > 0 ? '🟡' : '🔴'}
+              </p>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
